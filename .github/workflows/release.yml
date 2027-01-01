@@ -42,8 +42,8 @@ jobs:
         run: |
           image=ghcr.io/the-backend-project/publish:$VERSION
           docker build --platform linux/amd64 -t "$image" \
-            --label org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY \
-            --label org.opencontainers.image.version=$VERSION .
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" .
           docker push "$image"
           digest=$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")
           echo "image=$digest" >> "$GITHUB_OUTPUT"
@@ -92,8 +92,8 @@ jobs:
             exit 0
           fi
           user_id=$(gh api "users/$APP_SLUG%5Bbot%5D" --jq .id)
-          git config user.name "$APP_SLUG[bot]"
-          git config user.email "$user_id+$APP_SLUG[bot]@users.noreply.github.com"
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "$user_id+${APP_SLUG}[bot]@users.noreply.github.com"
           branch=raise-publish-to-$VERSION
           git switch -c "$branch"
           git commit -am "ci: Run publish $VERSION"
