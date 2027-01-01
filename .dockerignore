@@ -1,0 +1,5 @@
+# The image (see Dockerfile) is built from what mvn package wrote only
+**
+
+!target/publish.jar
+!target/lib

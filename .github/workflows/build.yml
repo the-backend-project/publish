@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  # The tests, then the tool's image tried against a registry, as publish.yml of the-backend-project/agents runs it
+  build:
+    runs-on: ubuntu-latest
+    # Fails a hanging build rather than waiting for GitHub's limit of 6 hours
+    timeout-minutes: 20
+    # A registry that needs no login, which bin/try-image.sh pushes to
+    services:
+      registry:
+        image: registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
+        ports:
+          - 5000:5000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      # Restores the Maven repository of the build, which a step after the build saves (see "Maven in CI" in the README
+      # of the-backend-project/agents). The build reads nothing from GitHub Packages, so it needs no credentials.
+      - name: Set up Maven
+        uses: the-backend-project/agents/.github/actions/set-up-maven@main
+        with:
+          servers: ''
+      - name: Build and test
+        run: mvn -B verify -Daether.artifactResolver.postProcessor.trustedChecksums.failIfMissing=true
+      # A builder that writes OCI image layouts, as publish.yml uses
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Try the image against a registry
+        run: bin/try-image.sh localhost:5000
+      # Only on main and after the build succeeded, and only when the poms changed, as a cache is never overwritten
+      - name: Save the Maven repository
+        uses: the-backend-project/agents/.github/actions/save-maven-repository@main
